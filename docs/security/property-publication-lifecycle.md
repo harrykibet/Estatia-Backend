@@ -35,7 +35,7 @@ The request accepts no UID, owner ID, `active`, status, media, timestamp, or mod
 
 Before submission, the backend validates:
 
-- `title` (1–120 characters), `description` (1–5,000), `county` (1–100), `propertyType` (1–80) and `address` (1–300).
+- `title` (1–120 characters), `description` (1–5,000) and `propertyType` (1–80). `county` (at most 100 characters) and `address` (at most 300 characters) are optional individually; at least one of county, address, or a valid latitude/longitude pair is required. Coordinates are range-checked when supplied.
 - A positive finite `price`, a boolean `available`, and non-negative numeric bedroom/bathroom/area/deposit values when supplied.
 - At least one image URL in `imageUrl`; optional `directVideoUrls`, legacy iOS `videoUrl`, and `hlsUrl` arrays.
 - Each media reference resolves to an object in the configured Firebase Storage bucket and the expected `properties/{propertyId}/images/` or `properties/{propertyId}/videos/` directory. The object must exist, have a non-zero size, and have an image/video or supported HLS content type.
