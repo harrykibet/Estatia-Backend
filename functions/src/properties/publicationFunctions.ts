@@ -10,7 +10,6 @@ import {
   parsePropertyModerationRequest,
   parsePropertySubmissionRequest,
   PropertyPublicationValidationError,
-  PropertyModerationAction,
   validatePropertyDraft,
 } from "./publicationPolicy";
 
