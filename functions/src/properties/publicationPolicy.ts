@@ -165,6 +165,10 @@ export function getPropertyMediaReferences(
       errors.push(`${field} must be an array of Storage download URLs.`);
       return;
     }
+    if (required && value.length === 0) {
+      errors.push(`${field} must contain at least one uploaded image.`);
+      return;
+    }
     if (value.length > 30) {
       errors.push(`${field} contains too many media references.`);
       return;
