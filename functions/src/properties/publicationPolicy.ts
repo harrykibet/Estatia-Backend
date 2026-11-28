@@ -70,7 +70,7 @@ function rejectUnexpectedFields(
   const unexpected = Object.keys(input).filter((field) => !allowed.has(field));
   if (unexpected.length > 0) {
     throw new PropertyPublicationValidationError(
-      \`Unsupported field(s): \${unexpected.sort().join(", ")}.\`
+      `Unsupported field(s): ${unexpected.sort().join(", ")}.`
     );
   }
 }
@@ -157,16 +157,16 @@ export function getPropertyMediaReferences(
     const value = data[field];
     if (value === undefined || value === null) {
       if (required) {
-        errors.push(\`\${field} must contain at least one uploaded image.\`);
+        errors.push(`${field} must contain at least one uploaded image.`);
       }
       return;
     }
     if (!Array.isArray(value)) {
-      errors.push(\`\${field} must be an array of Storage download URLs.\`);
+      errors.push(`${field} must be an array of Storage download URLs.`);
       return;
     }
     if (value.length > 30) {
-      errors.push(\`\${field} contains too many media references.\`);
+      errors.push(`${field} contains too many media references.`);
       return;
     }
 
@@ -176,7 +176,7 @@ export function getPropertyMediaReferences(
         entry.trim().length === 0 ||
         entry.trim() !== entry
       ) {
-        errors.push(\`\${field} contains an invalid media reference.\`);
+        errors.push(`${field} contains an invalid media reference.`);
         continue;
       }
       if (!seen.has(entry)) {
@@ -211,7 +211,7 @@ export function validatePropertyDraft(
       value.trim().length === 0 ||
       value.trim().length > maxLength
     ) {
-      errors.push(\`\${field} must contain between 1 and \${maxLength} characters.\`);
+      errors.push(`${field} must contain between 1 and ${maxLength} characters.`);
     }
   };
 
@@ -241,7 +241,7 @@ export function validatePropertyDraft(
         !Number.isSafeInteger(value) ||
         value < 0)
     ) {
-      errors.push(\`\${field} must be a non-negative integer when supplied.\`);
+      errors.push(`${field} must be a non-negative integer when supplied.`);
     }
   }
 
@@ -252,7 +252,7 @@ export function validatePropertyDraft(
       value !== null &&
       (typeof value !== "number" || !Number.isFinite(value) || value < 0)
     ) {
-      errors.push(\`\${field} must be a non-negative finite number when supplied.\`);
+      errors.push(`${field} must be a non-negative finite number when supplied.`);
     }
   }
 
