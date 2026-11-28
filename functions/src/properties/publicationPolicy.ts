@@ -293,6 +293,7 @@ export function getPropertyPublicationSnapshot(
   data: Record<string, unknown>
 ): Record<string, unknown> {
   const fields = [
+    "ownerId",
     "title",
     "description",
     "price",
