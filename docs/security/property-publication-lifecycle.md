@@ -100,4 +100,4 @@ The callable uses Firebase Admin to verify Storage object existence and metadata
 
 Unit tests cover payload allowlists, field validation, state compatibility, fingerprint inputs and path traversal/bucket/property boundaries. Functions/Auth/Firestore/Storage Emulator tests cover unauthenticated and cross-owner submission, missing/cross-property media, idempotent retries, moderator claim enforcement, approval, rejection, unpublishing, re-submission and edits made after submission.
 
-Both PR and nightly verification run the Storage Emulator in addition to Functions, Auth and Firestore. The emulator tests use synthetic identities, documents and media only.
+Both PR and nightly verification run the Storage Emulator in addition to Functions, Auth and Firestore. They use the separate `firebase.emulator.json` configuration and a deny-by-default `storage.emulator.rules` file; the deploy configuration `firebase.json` does not point to that emulator rules file. The emulator tests use synthetic identities, documents and media only.
