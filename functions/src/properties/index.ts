@@ -294,3 +294,5 @@ export const setPropertyLike = onCall(
 );
 
 export * from "./interactionFunctions";
+
+export * from "./publicationFunctions";
