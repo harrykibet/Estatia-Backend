@@ -104,3 +104,19 @@ Tests must use synthetic project identities/data and require no production crede
 The rules/index files remain empty and unconfigured in this change. Do not deploy rules based on this inventory. The next implementation step is to reconcile the client contracts above (especially contact privacy, client-controlled roles/counters, favourite representation and Storage upload ordering), then add rules with emulator tests and only then wire those validated files into `firebase.json`.
 
 No production Firebase project was queried, mutated or deployed as part of this source audit.
+
+
+## Legacy public contact sanitation
+
+The source migration is implemented in `functions/scripts/migrate-legacy-property-contacts.cjs`. It relocates legacy Android nested `contact.phone/email` and iOS top-level `contactPhone/contactEmail` values into `properties/{propertyId}/contact/info`, preserving already-canonical child values, then deletes the public parent contact fields.
+
+The command is read-only by default:
+
+```sh
+npm --prefix functions run migrate:property-contacts -- --project <verified-project-id>
+npm --prefix functions run migrate:property-contacts -- --project <verified-project-id> --apply
+```
+
+The second command is the only write mode and requires explicit operator review/approval. CI exercises the migration using synthetic Firestore Emulator data. This tool is not run against production by CI. See [legacy property contact migration](legacy-property-contact-migration.md).
+
+The migration is a prerequisite for anonymous public listing reads, not a replacement for rules. Backend #2 remains open until the cross-client writes/read paths are aligned, this migration has been safely run against the verified target, and positive/negative Firestore and Storage rules Emulator tests pass.
