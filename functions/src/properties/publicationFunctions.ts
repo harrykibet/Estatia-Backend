@@ -5,6 +5,7 @@ import {getStorage} from "firebase-admin/storage";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {
   getPropertyMediaReferences,
+  parseStorageObjectName,
   getPropertyPublicationSnapshot,
   getPropertyPublicationStatus,
   parsePropertyModerationRequest,
@@ -108,21 +109,38 @@ async function verifyPropertyMedia(
     );
   }
 
-  const bucket = getStorage().bucket();
-  if (!bucket.name) {
+  let storageBucket = process.env.ESTATIA_STORAGE_BUCKET;
+  if (!storageBucket && process.env.FIREBASE_CONFIG) {
+    try {
+      const firebaseConfig = JSON.parse(process.env.FIREBASE_CONFIG);
+      storageBucket = firebaseConfig.storageBucket;
+    } catch {
+      storageBucket = undefined;
+    }
+  }
+  if (typeof storageBucket !== "string" || storageBucket.trim().length === 0) {
     throw new HttpsError(
       "failed-precondition",
-      "The Firebase Storage default bucket is not configured."
+      "The Firebase Storage bucket must be configured."
     );
   }
+  const bucket = getStorage().bucket(storageBucket);
 
   for (const media of validation.media) {
     const folder = media.kind === "image" ? "images" : "videos";
-    const objectName = parseStorageObjectName(
-      media.url,
-      bucket.name,
-      "properties/" + propertyId + "/" + folder + "/"
-    );
+    let objectName: string;
+    try {
+      objectName = parseStorageObjectName(
+        media.url,
+        bucket.name,
+        "properties/" + propertyId + "/" + folder + "/"
+      );
+    } catch {
+      throw new HttpsError(
+        "failed-precondition",
+        "Media must be stored beneath this property's own media directory."
+      );
+    }
 
     let metadata: {contentType?: string; size?: string};
     try {
@@ -149,66 +167,6 @@ async function verifyPropertyMedia(
       );
     }
   }
-}
-
-/**
- * Reads a Firebase Storage download URL or gs:// reference and constrains the
- * decoded object name to the expected property media directory.
- */
-export function parseStorageObjectName(
-  rawUrl: string,
-  expectedBucket: string,
-  expectedPrefix: string
-): string {
-  let bucketName: string;
-  let objectName: string;
-
-  try {
-    if (rawUrl.startsWith("gs://")) {
-      const withoutScheme = rawUrl.slice("gs://".length);
-      const separator = withoutScheme.indexOf("/");
-      if (separator <= 0 || separator === withoutScheme.length - 1) {
-        throw new Error("Invalid gs URL.");
-      }
-      bucketName = withoutScheme.slice(0, separator);
-      objectName = decodeURIComponent(withoutScheme.slice(separator + 1));
-    } else {
-      const url = new URL(rawUrl);
-      if (
-        url.protocol !== "https:" ||
-        url.hostname !== "firebasestorage.googleapis.com"
-      ) {
-        throw new Error("Unsupported Storage URL.");
-      }
-      const match = /^\/v0\/b\/([^/]+)\/o\/(.+)$/.exec(url.pathname);
-      if (!match) {
-        throw new Error("Invalid Storage download URL.");
-      }
-      bucketName = decodeURIComponent(match[1]);
-      objectName = decodeURIComponent(match[2]);
-    }
-  } catch {
-    throw new HttpsError(
-      "failed-precondition",
-      "Media must use a Firebase Storage URL from this project."
-    );
-  }
-
-  const segments = objectName.split("/");
-  if (
-    bucketName !== expectedBucket ||
-    !objectName.startsWith(expectedPrefix) ||
-    segments.some((segment) =>
-      segment.length === 0 || segment === "." || segment === ".."
-    )
-  ) {
-    throw new HttpsError(
-      "failed-precondition",
-      "Media must be stored beneath this property's own media directory."
-    );
-  }
-
-  return objectName;
 }
 
 /**
@@ -637,4 +595,3 @@ export const moderatePropertyPublication = onCall(
 /**
  * Re-exported for policy tests. Runtime handlers use the same path validator.
  */
-export {getPropertyMediaReferences};
