@@ -59,7 +59,7 @@ jobs:
           set -euo pipefail
           npx --yes firebase-tools@15.37.0 emulators:exec \
             --project demo-estatia-ci \
-            --only functions,auth,firestore \
+            --only functions,auth,firestore,storage \
             --non-interactive \
             "npm --prefix functions run test:emulator"
 
