@@ -53,6 +53,7 @@ jobs:
           set -euo pipefail
           log_file="${RUNNER_TEMP}/firebase-emulator.log"
           npx --yes firebase-tools@15.37.0 emulators:exec \
+            --config firebase.emulator.json \
             --project demo-estatia-ci \
             --only functions,auth,firestore,storage \
             --non-interactive \
