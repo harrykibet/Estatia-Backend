@@ -166,6 +166,16 @@ describe("property draft validation", () => {
     assert.deepEqual(result.media[1], {kind: "video", url: videoUrl});
   });
 
+  it("accepts coordinates as the location when county and street address are absent", () => {
+    const result = validatePropertyDraft(validDraft({
+      county: null,
+      address: null,
+      latitude: -1.2921,
+      longitude: 36.8219,
+    }));
+    assert.deepEqual(result.errors, []);
+  });
+
   it("rejects incomplete or invalid listing fields", () => {
     const result = validatePropertyDraft(validDraft({
       title: " ",
@@ -183,9 +193,8 @@ describe("property draft validation", () => {
     }));
     assert.ok(result.errors.some((error) => error.startsWith("title ")));
     assert.ok(result.errors.some((error) => error.startsWith("description ")));
-    assert.ok(result.errors.some((error) => error.startsWith("county ")));
+    assert.ok(result.errors.some((error) => error.startsWith("A county, address")));
     assert.ok(result.errors.some((error) => error.startsWith("propertyType ")));
-    assert.ok(result.errors.some((error) => error.startsWith("address ")));
     assert.ok(result.errors.some((error) => error.startsWith("price ")));
     assert.ok(result.errors.some((error) => error.startsWith("available ")));
     assert.ok(result.errors.some((error) => error.startsWith("bedrooms ")));
