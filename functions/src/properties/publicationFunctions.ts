@@ -118,6 +118,16 @@ async function verifyPropertyMedia(
       storageBucket = undefined;
     }
   }
+  if (
+    (typeof storageBucket !== "string" || storageBucket.trim().length === 0) &&
+    process.env.FUNCTIONS_EMULATOR === "true"
+  ) {
+    const projectId = process.env.GCLOUD_PROJECT ??
+      process.env.GCP_PROJECT;
+    if (projectId) {
+      storageBucket = `${projectId}.firebasestorage.app`;
+    }
+  }
   if (typeof storageBucket !== "string" || storageBucket.trim().length === 0) {
     throw new HttpsError(
       "failed-precondition",
