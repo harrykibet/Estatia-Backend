@@ -152,7 +152,7 @@ async function verifyPropertyMedia(
       );
     }
 
-    let metadata: {contentType?: string; size?: string};
+    let metadata: {contentType?: string; size?: string | number};
     try {
       [metadata] = await bucket.file(objectName).getMetadata();
     } catch {
