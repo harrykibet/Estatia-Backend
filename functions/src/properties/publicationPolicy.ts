@@ -319,3 +319,60 @@ export function getPropertyPublicationSnapshot(
     data[field] === undefined ? null : data[field],
   ]));
 }
+
+
+/**
+ * Resolves a Firebase Storage URL to an object path and constrains it to a
+ * specific bucket and property-owned media prefix.
+ */
+export function parseStorageObjectName(
+  rawUrl: string,
+  expectedBucket: string,
+  expectedPrefix: string
+): string {
+  let bucketName: string;
+  let objectName: string;
+  try {
+    if (rawUrl.startsWith("gs://")) {
+      const withoutScheme = rawUrl.slice("gs://".length);
+      const separator = withoutScheme.indexOf("/");
+      if (separator <= 0 || separator === withoutScheme.length - 1) {
+        throw new Error("Invalid gs URL.");
+      }
+      bucketName = withoutScheme.slice(0, separator);
+      objectName = decodeURIComponent(withoutScheme.slice(separator + 1));
+    } else {
+      const url = new URL(rawUrl);
+      if (
+        url.protocol !== "https:" ||
+        url.hostname !== "firebasestorage.googleapis.com"
+      ) {
+        throw new Error("Unsupported Storage URL.");
+      }
+      const match = /^\/v0\/b\/([^/]+)\/o\/(.+)$/.exec(url.pathname);
+      if (!match) {
+        throw new Error("Invalid Storage download URL.");
+      }
+      bucketName = decodeURIComponent(match[1]);
+      objectName = decodeURIComponent(match[2]);
+    }
+  } catch {
+    throw new PropertyPublicationValidationError(
+      "Media must use a Firebase Storage URL from this project."
+    );
+  }
+
+  const segments = objectName.split("/");
+  if (
+    bucketName !== expectedBucket ||
+    !objectName.startsWith(expectedPrefix) ||
+    segments.some((segment) =>
+      segment.length === 0 || segment === "." || segment === ".."
+    )
+  ) {
+    throw new PropertyPublicationValidationError(
+      "Media must be stored beneath this property's own media directory."
+    );
+  }
+  return objectName;
+}
