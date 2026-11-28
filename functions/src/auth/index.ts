@@ -163,7 +163,7 @@ export const syncUserProfile = onCall(
       // profileType/userType values only into the non-authoritative display
       // category; never use this field for authorization.
       const hasProfileCategory = Object.prototype.hasOwnProperty.call(
-        requestProfile,
+        publicProfileWrite,
         "profileCategory"
       );
       if (!hasProfileCategory) {
