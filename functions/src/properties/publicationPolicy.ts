@@ -221,9 +221,43 @@ export function validatePropertyDraft(
 
   requireText("title", 120);
   requireText("description", 5000);
-  requireText("county", 100);
   requireText("propertyType", 80);
-  requireText("address", 300);
+
+  const county = data.county;
+  const address = data.address;
+  const hasCounty = typeof county === "string" &&
+    county.trim().length > 0 && county.trim().length <= 100;
+  const hasAddress = typeof address === "string" &&
+    address.trim().length > 0 && address.trim().length <= 300;
+
+  if (
+    county !== undefined && county !== null &&
+    (typeof county !== "string" || county.trim().length > 100)
+  ) {
+    errors.push("county must be a string of at most 100 characters when supplied.");
+  }
+  if (
+    address !== undefined && address !== null &&
+    (typeof address !== "string" || address.trim().length > 300)
+  ) {
+    errors.push("address must be a string of at most 300 characters when supplied.");
+  }
+
+  const latitude = data.latitude;
+  const longitude = data.longitude;
+  const hasLatitude = typeof latitude === "number" &&
+    Number.isFinite(latitude) && latitude >= -90 && latitude <= 90;
+  const hasLongitude = typeof longitude === "number" &&
+    Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
+  const coordinatesSupplied =
+    latitude !== undefined && latitude !== null ||
+    longitude !== undefined && longitude !== null;
+  if (coordinatesSupplied && !(hasLatitude && hasLongitude)) {
+    errors.push("latitude and longitude must be valid coordinates when supplied.");
+  }
+  if (!hasCounty && !hasAddress && !(hasLatitude && hasLongitude)) {
+    errors.push("A county, address, or valid latitude/longitude pair is required.");
+  }
 
   if (
     typeof data.price !== "number" ||
@@ -304,9 +338,12 @@ export function getPropertyPublicationSnapshot(
     "county",
     "propertyType",
     "address",
+    "latitude",
+    "longitude",
     "available",
     "availableFrom",
     "leaseTerms",
+    "video",
     "bedrooms",
     "bathrooms",
     "areaSize",
