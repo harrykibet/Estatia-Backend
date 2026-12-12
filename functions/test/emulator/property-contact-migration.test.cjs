@@ -16,7 +16,7 @@ test("legacy property contacts are dry-run first and moved into private child do
     `property-contact-migration-${randomUUID()}`
   );
   const database = getFirestore(adminApp);
-  const propertyCollection = database.collection("properties");
+  const propertyCollection = database.collection(`propertyContactMigrationTests_${randomUUID()}`);
   const legacyIosId = `legacy-ios-${randomUUID()}`;
   const legacyAndroidId = `legacy-android-${randomUUID()}`;
   const cleanId = `clean-${randomUUID()}`;
@@ -57,6 +57,7 @@ test("legacy property contacts are dry-run first and moved into private child do
       database,
       FieldValue,
       FieldPath,
+      propertiesCollection: propertyCollection,
       dryRun: true,
       batchSize: 1,
       limit: 10,
@@ -79,6 +80,7 @@ test("legacy property contacts are dry-run first and moved into private child do
       database,
       FieldValue,
       FieldPath,
+      propertiesCollection: propertyCollection,
       dryRun: false,
       batchSize: 1,
       limit: 10,
@@ -118,6 +120,7 @@ test("legacy property contacts are dry-run first and moved into private child do
       database,
       FieldValue,
       FieldPath,
+      propertiesCollection: propertyCollection,
       dryRun: false,
       batchSize: 2,
       limit: 10,
