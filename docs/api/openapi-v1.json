@@ -4,7 +4,7 @@
     "title": "Estatia Public API",
     "version": "1.0.0",
     "summary": "Versioned application API shared by Estatia Android, iOS, and web clients.",
-    "description": "This document is the provider-neutral HTTP contract for Estatia clients. The host origin is environment-specific; all routes are under /v1. Authenticated routes accept only an Estatia-issued access token. Identity-provider tokens are not application API credentials. The issuer, audience, signing-key discovery, refresh, revocation, and sign-in exchange flows are intentionally deferred to a separate identity ADR. Do not implement token issuance from this document alone. The contract describes target routes; it does not claim that every operation is currently implemented or deployed."
+    "description": "This document is the language-neutral HTTP contract for Estatia clients. The host origin is environment-specific; all routes are under /v1. Initially, authenticated routes accept a Google Identity Platform / Firebase Authentication ID token as a Bearer credential. Clients must not send Google OAuth access tokens, Firebase custom tokens, raw Apple identity tokens, or Apple authorization codes. The backend verifies the ID token using Firebase Admin for the configured project. The API contract does not expose Firebase SDK types; a future identity-provider migration may replace the verifier and identity mapping while retaining Estatia-owned resource authorization. The contract describes target routes; it does not claim that every operation is currently implemented or deployed."
   },
   "servers": [
     {
@@ -48,7 +48,7 @@
   ],
   "security": [
     {
-      "EstatiaAccessToken": []
+      "EstatiaBearerToken": []
     }
   ],
   "paths": {
@@ -108,7 +108,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -138,7 +138,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -193,7 +193,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -233,7 +233,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -279,7 +279,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -402,7 +402,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -442,7 +442,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -502,7 +502,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -568,7 +568,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -620,7 +620,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -683,7 +683,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -726,7 +726,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -784,7 +784,7 @@
         ],
         "security": [
           {
-            "EstatiaAccessToken": []
+            "EstatiaBearerToken": []
           }
         ],
         "responses": {
@@ -814,11 +814,11 @@
   },
   "components": {
     "securitySchemes": {
-      "EstatiaAccessToken": {
+      "EstatiaBearerToken": {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Estatia-issued access token only. Identity-provider tokens must be exchanged/verified through the identity flow defined by a separate ADR."
+        "description": "Current credential: a Google Identity Platform / Firebase Authentication ID token issued for the configured Estatia Firebase project. Send it as Authorization: Bearer <ID token>. This is not a Google OAuth access token, Firebase custom token, raw Apple identity token, or Apple authorization code. The backend verifies signature, issuer, audience, expiry, and subject using Firebase Admin. Future identity-provider changes may replace the verifier and account mapping; application authorization remains Estatia-owned."
       }
     },
     "parameters": {

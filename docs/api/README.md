@@ -8,7 +8,11 @@ This is a **target contract**, not evidence that every listed route is implement
 
 ## Authentication boundary
 
-Authenticated routes accept only an **Estatia-issued access token**. A Google, Apple, Firebase, or other identity-provider token is not an application API credential. The issuer, audience, signing-key discovery, refresh, revocation, and login/exchange flow are deliberately not specified here; they require a separate identity ADR.
+Google Identity Platform (GIP), using the Firebase Authentication-compatible SDKs, is Estatia's initial identity provider. Protected routes accept a Firebase Authentication **ID token** issued for the configured Estatia project as an `Authorization: Bearer` credential. iOS users can choose Sign in with Apple; a Google account is not required. Android and web sign-in methods are enabled according to their client experiences.
+
+The API accepts the GIP/Firebase ID token only. It does not accept Google OAuth access tokens, Firebase custom tokens, raw Apple identity tokens, or Apple authorization codes. The backend verifies tokens with Firebase Admin Authentication. The `IdentityTokenVerifier` and `IdentityAccountResolver` interfaces isolate provider verification and account mapping so a future OIDC migration can replace them without moving authorization logic into clients or provider SDKs. See [ADR-0002](../architecture/adr/0002-google-identity-platform.md) and the [GIP setup guide](../identity/google-identity-platform-setup.md).
+
+The current account resolver preserves the existing Firebase UID-backed Firestore records. Email is optional profile/contact metadata and is never the permanent account key; this is important for Apple private relay addresses. A future provider migration must introduce a persistent issuer-and-subject identity link to an internal Estatia account ID before switching issuers.
 
 The authenticated principal is derived only after server-side token validation. Never accept a client-supplied `userId`, role, account type, verification state, ownership claim, or aggregate counter as authority.
 
