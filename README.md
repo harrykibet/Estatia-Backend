@@ -34,7 +34,7 @@ functions/src/
 └── index.ts
 ```
 
-The target direction is a modular monolith with explicit domain, application, infrastructure, and transport boundaries. Domain and application logic should not depend directly on Firebase SDK implementations. See [the engineering baseline](docs/architecture/backend-engineering-baseline.md).
+The target direction is a modular monolith with explicit domain, application, infrastructure, and transport boundaries. Domain and application logic should not depend directly on Firebase SDK implementations. See [the engineering baseline](docs/architecture/backend-engineering-baseline.md). The accepted [primary cloud platform ADR](docs/architecture/adr/0001-gcp-primary-cloud-platform.md) records the GCP direction, regional candidate, migration boundaries, and adoption gates.
 
 ## Requirements
 
