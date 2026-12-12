@@ -34,7 +34,7 @@ functions/src/
 └── index.ts
 ```
 
-The target direction is a modular monolith with explicit domain, application, infrastructure, and transport boundaries. Domain and application logic should not depend directly on Firebase SDK implementations. See [the engineering baseline](docs/architecture/backend-engineering-baseline.md). See the [Estatia API contract and conventions](docs/api/README.md) and the [OpenAPI v1 specification](docs/api/openapi-v1.json) used by Android, iOS, web, and backend implementations.
+The target direction is a modular monolith with explicit domain, application, infrastructure, and transport boundaries. Domain and application logic should not depend directly on Firebase SDK implementations. See [the engineering baseline](docs/architecture/backend-engineering-baseline.md). See the [Estatia API contract and conventions](docs/api/README.md) and the [OpenAPI v1 specification](docs/api/openapi-v1.json) used by Android, iOS, web, and backend implementations. The initial identity-provider decision is documented in [ADR-0002](docs/architecture/adr/0002-google-identity-platform.md), with environment setup in the [GIP runbook](docs/identity/google-identity-platform-setup.md).
 
 ## Requirements
 
