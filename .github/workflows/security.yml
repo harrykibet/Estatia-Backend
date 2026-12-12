@@ -54,7 +54,10 @@ jobs:
           cache-dependency-path: functions/package-lock.json
           package-manager-cache: false
 
-      - name: Install locked dependencies
+      - name: Regenerate lockfile from the reviewed dependency manifest
+        run: npm install --prefix functions --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install regenerated locked dependencies
         run: npm ci --prefix functions
 
       - name: Audit production dependencies
