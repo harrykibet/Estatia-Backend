@@ -80,6 +80,7 @@ function buildPrivateContactPatch(property, canonicalContact = {}) {
  * @param {object} options.database Firestore Admin database.
  * @param {object} options.FieldValue Firestore FieldValue helper.
  * @param {object} options.FieldPath Firestore FieldPath helper.
+ * @param {object} [options.propertiesCollection] Collection to scan; defaults to properties.
  * @param {boolean} [options.dryRun=true] Read-only mode unless explicitly disabled.
  * @param {number} [options.limit=0] Maximum properties to scan; zero means all.
  * @param {number} [options.batchSize=150] Page size, maximum 200.
@@ -90,6 +91,7 @@ async function migrateLegacyPropertyContacts({
   database,
   FieldValue,
   FieldPath,
+  propertiesCollection = database.collection("properties"),
   dryRun = true,
   limit = 0,
   batchSize = 150,
@@ -108,8 +110,7 @@ async function migrateLegacyPropertyContacts({
     }
 
     const pageSize = Math.min(batchSize, remaining);
-    let query = database
-      .collection("properties")
+    let query = propertiesCollection
       .orderBy(FieldPath.documentId())
       .limit(pageSize);
     if (cursor) {

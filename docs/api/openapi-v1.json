@@ -1,0 +1,1607 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Estatia Public API",
+    "version": "1.0.0",
+    "summary": "Versioned application API shared by Estatia Android, iOS, and web clients.",
+    "description": "This document is the provider-neutral HTTP contract for Estatia clients. The host origin is environment-specific; all routes are under /v1. Authenticated routes accept only an Estatia-issued access token. Identity-provider tokens are not application API credentials. The issuer, audience, signing-key discovery, refresh, revocation, and sign-in exchange flows are intentionally deferred to a separate identity ADR. Do not implement token issuance from this document alone. The contract describes target routes; it does not claim that every operation is currently implemented or deployed."
+  },
+  "servers": [
+    {
+      "url": "/v1",
+      "description": "Version prefix; configure the origin per environment."
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Non-sensitive process and dependency health."
+    },
+    {
+      "name": "Profiles",
+      "description": "Authenticated self-profile and public profile reads."
+    },
+    {
+      "name": "Properties",
+      "description": "Server-authorized property discovery and details."
+    },
+    {
+      "name": "Feed",
+      "description": "Server-ranked property feed with cursor pagination."
+    },
+    {
+      "name": "Interactions",
+      "description": "Idempotent user interaction state."
+    },
+    {
+      "name": "Media",
+      "description": "Upload authorization and media finalization."
+    },
+    {
+      "name": "Payments",
+      "description": "Server-priced payment intents and payment status."
+    },
+    {
+      "name": "Devices",
+      "description": "Client push-token registration."
+    }
+  ],
+  "security": [
+    {
+      "EstatiaAccessToken": []
+    }
+  ],
+  "paths": {
+    "/health/live": {
+      "get": {
+        "operationId": "getLiveness",
+        "summary": "Check whether the API process is alive",
+        "tags": [
+          "Health"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The process is alive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "getReadiness",
+        "summary": "Check whether the API can serve traffic",
+        "tags": [
+          "Health"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Required dependencies are ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "operationId": "getMyProfile",
+        "summary": "Get the authenticated user's public profile",
+        "tags": [
+          "Profiles"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMyProfile",
+        "summary": "Update allowlisted display fields for the authenticated user",
+        "tags": [
+          "Profiles"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "422": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Only presentation fields are accepted. Identity, roles, verification, ownership and counters are server-controlled.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserProfileRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{userId}": {
+      "get": {
+        "operationId": "getPublicProfile",
+        "summary": "Get a public user profile",
+        "tags": [
+          "Profiles"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public display profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ]
+      }
+    },
+    "/feed": {
+      "get": {
+        "operationId": "getFeed",
+        "summary": "Get the server-ranked property feed",
+        "tags": [
+          "Feed"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of feed properties.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "422": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ]
+      }
+    },
+    "/properties": {
+      "get": {
+        "operationId": "listProperties",
+        "summary": "Search and browse published properties",
+        "tags": [
+          "Properties"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of properties.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "422": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "description": "Search text."
+          },
+          {
+            "name": "county",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "propertyType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "bedrooms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "bathrooms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "availableOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      }
+    },
+    "/properties/{propertyId}": {
+      "get": {
+        "operationId": "getProperty",
+        "summary": "Get a published property by identifier",
+        "tags": [
+          "Properties"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The property.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Property"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PropertyId"
+          }
+        ]
+      }
+    },
+    "/properties/{propertyId}/like": {
+      "put": {
+        "operationId": "setPropertyLikeState",
+        "summary": "Set the caller's like state for a property",
+        "tags": [
+          "Interactions"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The canonical resulting like state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyLikeState"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "422": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PropertyId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "PUT expresses the desired state and is idempotent. The user identity is derived from the access token.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPropertyLikeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/upload-authorizations": {
+      "post": {
+        "operationId": "createMediaUploadAuthorization",
+        "summary": "Authorize a constrained direct-to-object-storage upload",
+        "tags": [
+          "Media"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "A short-lived upload capability.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaUploadAuthorization"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "413": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "422": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The backend authorizes purpose, size, content type, ownership and target object. The client must not choose a bucket or object key.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMediaUploadAuthorizationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/{mediaId}/complete": {
+      "post": {
+        "operationId": "completeMediaUpload",
+        "summary": "Verify and finalize an uploaded media object",
+        "tags": [
+          "Media"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The media asset after server-side verification.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "422": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/MediaId"
+          }
+        ]
+      }
+    },
+    "/payments/mpesa-intents": {
+      "post": {
+        "operationId": "createMpesaPaymentIntent",
+        "summary": "Create an M-Pesa payment intent using server-derived pricing",
+        "tags": [
+          "Payments"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The payment was accepted for processing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "422": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The client supplies the payment purpose and payer phone number. Amount, currency, payee and entitlement are derived and validated by the backend.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMpesaPaymentIntentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{paymentId}": {
+      "get": {
+        "operationId": "getPayment",
+        "summary": "Get the status of a payment",
+        "tags": [
+          "Payments"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payment state visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PaymentId"
+          }
+        ]
+      }
+    },
+    "/devices/{installationId}/push-registration": {
+      "put": {
+        "operationId": "registerPushDevice",
+        "summary": "Register or rotate a device push token",
+        "tags": [
+          "Devices"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The registration is active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushDeviceRegistration"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "422": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InstallationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The token is an address for push delivery, not an application credential. The backend associates it with the authenticated user.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushDeviceRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unregisterPushDevice",
+        "summary": "Remove a device push registration",
+        "tags": [
+          "Devices"
+        ],
+        "security": [
+          {
+            "EstatiaAccessToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The registration has been removed."
+          },
+          "401": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ProblemResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/ProblemResponse"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InstallationId"
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "EstatiaAccessToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Estatia-issued access token only. Identity-provider tokens must be exchanged/verified through the identity flow defined by a separate ADR."
+      }
+    },
+    "parameters": {
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "description": "Opaque pagination cursor. Clients must not decode, construct, or modify it.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "Requested page size; the server may apply a lower maximum.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "UserId": {
+        "name": "userId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "PropertyId": {
+        "name": "propertyId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "MediaId": {
+        "name": "mediaId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "PaymentId": {
+        "name": "paymentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "InstallationId": {
+        "name": "installationId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "Client-generated key reused only when retrying the same logical command. Reusing a key with a different request payload returns 409.",
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      }
+    },
+    "responses": {
+      "ProblemResponse": {
+        "description": "A stable error response using RFC 9457 Problem Details with Estatia extensions.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiProblem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ApiProblem": {
+        "type": "object",
+        "description": "RFC 9457 Problem Details. Internal stack traces, SQL errors, provider payloads and secrets must never be returned.",
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable Estatia machine-readable error code."
+          },
+          "traceId": {
+            "type": "string",
+            "description": "Server-generated correlation identifier."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "FieldError": {
+        "type": "object",
+        "required": [
+          "field",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HealthStatus": {
+        "type": "object",
+        "required": [
+          "status",
+          "timestamp"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "ready"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserProfile": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "profilePictureUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "bio": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "profileCategory": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "TENANT",
+              "AGENT",
+              "PROPERTY_OWNER",
+              null
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateUserProfileRequest": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "profilePictureUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "bio": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "profileCategory": {
+            "type": "string",
+            "enum": [
+              "TENANT",
+              "AGENT",
+              "PROPERTY_OWNER"
+            ],
+            "description": "Presentation category only. It is not an account role or authorization claim."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Property": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Legacy-compatible numeric listing price. Currency and exact decimal semantics must be finalized in the PostgreSQL/domain-schema decision; never use this client field to determine a charge."
+          },
+          "imageUrl": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "directVideoUrls": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "hlsUrl": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "video": {
+            "type": "boolean"
+          },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -180,
+            "maximum": 180
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ownerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "county": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "viewsCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sharesCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "likesCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "commentsCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "matchScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "propertyType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bedrooms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "bathrooms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "areaSize": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "amenities": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "features": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "depositAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Legacy-compatible numeric field; not a payment instruction."
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "availableFrom": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leaseTerms": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PropertyPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Property"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opaque cursor for the next page; null when exhausted."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetPropertyLikeRequest": {
+        "type": "object",
+        "required": [
+          "liked"
+        ],
+        "properties": {
+          "liked": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PropertyLikeState": {
+        "type": "object",
+        "required": [
+          "propertyId",
+          "liked",
+          "likesCount"
+        ],
+        "properties": {
+          "propertyId": {
+            "type": "string"
+          },
+          "liked": {
+            "type": "boolean"
+          },
+          "likesCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateMediaUploadAuthorizationRequest": {
+        "type": "object",
+        "required": [
+          "purpose",
+          "fileName",
+          "contentType",
+          "sizeBytes"
+        ],
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "PROPERTY_IMAGE",
+              "PROPERTY_VIDEO",
+              "PROFILE_IMAGE"
+            ]
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "contentType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "checksumSha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MediaUploadAuthorization": {
+        "type": "object",
+        "required": [
+          "mediaId",
+          "uploadUrl",
+          "method",
+          "requiredHeaders",
+          "expiresAt"
+        ],
+        "properties": {
+          "mediaId": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Short-lived signed capability. Treat as a secret; do not log or persist it beyond the upload lifecycle."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "PUT",
+              "POST"
+            ]
+          },
+          "requiredHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MediaAsset": {
+        "type": "object",
+        "required": [
+          "mediaId",
+          "status"
+        ],
+        "properties": {
+          "mediaId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "UPLOADED",
+              "PROCESSING",
+              "READY",
+              "REJECTED"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "VIDEO"
+            ]
+          },
+          "deliveryUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateMpesaPaymentIntentRequest": {
+        "type": "object",
+        "required": [
+          "propertyId",
+          "purpose",
+          "phoneNumber"
+        ],
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "LISTING_FEE",
+              "SERVICE_FEE"
+            ]
+          },
+          "phoneNumber": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "description": "E.164-formatted payer number."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Payment": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "status",
+          "amount",
+          "currency"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "SUCCEEDED",
+              "FAILED",
+              "CANCELLED",
+              "REVERSED"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "description": "Server-derived decimal amount; never supplied by the client."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegisterPushDeviceRequest": {
+        "type": "object",
+        "required": [
+          "provider",
+          "token"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "FCM",
+              "APNS"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 4096
+          },
+          "appVersion": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "platformVersion": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": false
+      },
+      "PushDeviceRegistration": {
+        "type": "object",
+        "required": [
+          "installationId",
+          "provider",
+          "active"
+        ],
+        "properties": {
+          "installationId": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "FCM",
+              "APNS"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
