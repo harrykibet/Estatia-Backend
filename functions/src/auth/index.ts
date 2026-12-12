@@ -207,3 +207,6 @@ export const syncUserProfile = onCall(
     };
   }
 );
+
+export * from "./identityTokenVerifier";
+export * from "./bearerAuthentication";
