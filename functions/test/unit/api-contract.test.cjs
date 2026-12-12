@@ -31,13 +31,15 @@ describe("Estatia OpenAPI v1 contract", () => {
     assert.equal(contract.servers[0].url, "/v1");
   });
 
-  it("defines a bearer scheme for Estatia-issued access tokens only", () => {
-    const scheme = contract.components.securitySchemes.EstatiaAccessToken;
+  it("defines GIP Firebase Authentication ID tokens as the initial bearer credential", () => {
+    const scheme = contract.components.securitySchemes.EstatiaBearerToken;
     assert.equal(scheme.type, "http");
     assert.equal(scheme.scheme, "bearer");
     assert.equal(scheme.bearerFormat, "JWT");
-    assert.match(scheme.description, /Estatia-issued access token only/);
-    assert.match(scheme.description, /separate ADR/);
+    assert.match(scheme.description, /Google Identity Platform/);
+    assert.match(scheme.description, /Firebase Authentication ID token/);
+    assert.match(scheme.description, /Google OAuth access token/);
+    assert.match(scheme.description, /future identity-provider changes/);
   });
 
   it("requires authentication on all non-health operations", () => {
@@ -50,7 +52,7 @@ describe("Estatia OpenAPI v1 contract", () => {
         }
         assert.ok(
           (operation.security ?? contract.security).some(
-            (entry) => Object.hasOwn(entry, "EstatiaAccessToken")
+            (entry) => Object.hasOwn(entry, "EstatiaBearerToken")
           ),
           `${method.toUpperCase()} ${pathName} must require Estatia access token`
         );
