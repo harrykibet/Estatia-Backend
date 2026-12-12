@@ -54,7 +54,7 @@ describe("Estatia OpenAPI v1 contract", () => {
           (operation.security ?? contract.security).some(
             (entry) => Object.hasOwn(entry, "EstatiaBearerToken")
           ),
-          `${method.toUpperCase()} ${pathName} must require Estatia access token`
+          `${method.toUpperCase()} ${pathName} must require an Estatia bearer token`
         );
       }
     }
