@@ -34,7 +34,7 @@ functions/src/
 └── index.ts
 ```
 
-The target direction is a modular monolith with explicit domain, application, infrastructure, and transport boundaries. Domain and application logic should not depend directly on Firebase SDK implementations. See [the engineering baseline](docs/architecture/backend-engineering-baseline.md).
+The target direction is a modular monolith with explicit domain, application, infrastructure, and transport boundaries. Domain and application logic should not depend directly on Firebase SDK implementations. See [the engineering baseline](docs/architecture/backend-engineering-baseline.md). See the [Estatia API contract and conventions](docs/api/README.md) and the [OpenAPI v1 specification](docs/api/openapi-v1.json) used by Android, iOS, web, and backend implementations.
 
 ## Requirements
 
