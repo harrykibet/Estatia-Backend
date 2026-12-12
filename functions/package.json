@@ -41,5 +41,7 @@
     "typescript-eslint": "^8.74.0"
   },
   "private": true,
-  "overrides": {}
+  "overrides": {
+    "websocket-driver": "0.8.3"
+  }
 }
