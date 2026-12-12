@@ -24,9 +24,12 @@ test(
     );
 
     const projectId = "demo-estatia-ci";
-    const app = getApps().find((candidate) =>
-      candidate.options.projectId === projectId
-    ) ?? initializeApp({projectId});
+    const defaultApp = getApps().find((candidate) =>
+      candidate.name === "[DEFAULT]"
+    );
+    if (!defaultApp) {
+      initializeApp({projectId});
+    }
     const endpoint = "http://" + emulatorHost +
       "/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key";
     const email = "identity-" + randomUUID() + "@example.test";
@@ -84,8 +87,6 @@ test(
           signal: AbortSignal.timeout(15_000),
         }
       );
-      // Keep the initialized Admin app alive for other emulator test modules.
-      void app;
     }
   }
 );
