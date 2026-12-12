@@ -2,7 +2,6 @@ const assert = require("node:assert/strict");
 const {randomUUID} = require("node:crypto");
 const {test} = require("node:test");
 const {initializeApp, getApps} = require("firebase-admin/app");
-const {getAuth} = require("firebase-admin/auth");
 
 const {
   GoogleIdentityPlatformTokenVerifier,
