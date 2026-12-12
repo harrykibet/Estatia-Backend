@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   quality:
@@ -26,6 +26,23 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # One-time lockfile refresh for PR #46. The generated lockfile is committed
+      # to its source branch, after which this temporary step can be removed.
+      - name: Checkout PR #46 source branch for lockfile refresh
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 46 }}
+        shell: bash
+        env:
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$PR_HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then
+            echo "::error::Refusing to push a lockfile update to a fork."
+            exit 1
+          fi
+          git fetch origin "refs/heads/$PR_HEAD_REF"
+          git checkout -B "$PR_HEAD_REF" FETCH_HEAD
 
       - name: Set up Java 21 for Firebase Emulator Suite
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -43,6 +60,23 @@ jobs:
 
       - name: Regenerate lockfile from the reviewed dependency manifest
         run: npm install --prefix functions --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit generated lockfile to PR #46 source branch
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 46 }}
+        shell: bash
+        env:
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          git add functions/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Generated lockfile is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(deps): commit npm-generated Firebase Admin lockfile"
+          git push origin "HEAD:refs/heads/$PR_HEAD_REF"
 
       - name: Install regenerated locked dependencies
         run: npm ci --prefix functions
